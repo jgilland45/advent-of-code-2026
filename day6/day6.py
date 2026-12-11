@@ -69,7 +69,7 @@ def part2(file_name):
     visited_lights = []
     current_lights = [[four_corners[0], [tuple([0,0])]]]
     known_coords = dict()
-    known_coords[tuple([0,0])]
+    known_coords[tuple([0,0])] = True
 
     # TODO: we arbitrarly chose a corner to be [0,0] (bottom left corner)
     # from there, we choose which neighbor is up, and which is right
@@ -78,6 +78,24 @@ def part2(file_name):
     while(len(current_lights) > 0):
         # traverse one step in the graph
         light, coords = current_lights.pop(0)
+        # first time only
+        if coords[0] == tuple([0,0]):
+            neighbors = [[light_dict[light][0], [tuple([0,1])]], [light_dict[light][1], [tuple([1,0])]]]
+            current_lights.extend(neighbors)
+            visited_lights.append([0,0])
+            known_coords[tuple([0,1])] = True
+            known_coords[tuple([1,0])] = True
+        else:
+            neighbor_lights = light_dict[light]
+            # iterate through possibilities
+            new_coords = []
+            for c in coords:
+                new_coord = [c[0] + 1, c[1]]
+                if not new_coord in known_coords:
+                    new_coords.append(new_coord)
+                new_coord = [c[0], c[1] + 1]
+                if not new_coord in known_coords:
+                    new_coords.append(new_coord)
         neighbors = light_dict[light]
         current_lights.extend(neighbors)
         visited_lights.append(light)
