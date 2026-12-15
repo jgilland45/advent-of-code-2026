@@ -60,13 +60,6 @@ def handle_multi_coord_lights(multi_coord_lights, light_coords, claimed_coords):
         else:
             multi_coord_lights[mcl] = True
 
-def correct_orientation(x2, y2):
-    one = [47, 30]
-    two = [29, 59]
-    three = [56, 35]
-    # displacement between 1 and 2 are the same
-    if ()
-
 def part2(file_name):
     light_dict = dict()
     with open(file_name) as file:
@@ -100,13 +93,8 @@ def part2(file_name):
     light_coords[four_corners[0]] = [[0,0]]
     claimed_coords[tuple([0,0])] = True
 
-    # TODO: first, keep track of multi-coord lights,
-    # then eliminate them when a coord is claimed
-
-    # TODO: we arbitrarly chose a corner to be [0,0] (bottom left corner)
-    # from there, we choose which neighbor is up, and which is right
-    # then, we figure out the potential coords of each subsequent neighbor,
-    # removing options when multple give matches?
+    # arbitrarily chose a corner to be [0,0]
+    # the two neighbors are then built as [0,1] and [1,0]
     while(len(current_lights) > 0):
         # traverse one step in the graph
         light = current_lights.pop(0)
@@ -129,14 +117,14 @@ def part2(file_name):
                 new_coord = [c[0] + 1, c[1]]
                 if new_coord[0] < max_coord_val and new_coord[1] < max_coord_val:
                     new_coords.append(new_coord)
-                
+
                 new_coord = [c[0], c[1] + 1]
                 if new_coord[0] < max_coord_val and new_coord[1] < max_coord_val:
                     new_coords.append(new_coord)
 
-                #dedupe new_coords
+                # dedupe new_coords
                 new_coords = list(map(list, dict.fromkeys(map(tuple, new_coords))))
-            
+
             neighbor_lights = light_dict[light]
             for l in neighbor_lights:
                 # we haven't gotten coords for this light
@@ -181,30 +169,68 @@ def part2(file_name):
     # (x, y) = original coords
     # (h, k) = coords of fixed center
 
+    max_coord_val = int(max_coord_val) - 1
+    h = k = max_coord_val // 2
+
     # rotate 90 degrees until we match the intended
-    x = light_coords['1'][0][0]
-    y = light_coords['1'][0][1]
-    h = max_coord_val // 2
-    k = max_coord_val // 2
+    one_x = light_coords['1'][0][0]
+    one_y = light_coords['1'][0][1]
+    two_x = light_coords['2'][0][0]
+    two_y = light_coords['2'][0][1]
+    three_x = light_coords['3'][0][0]
+    three_y = light_coords['3'][0][1]
+
     for flip in range(2):
-        for i in range(4):
-            if flip and i == 0:
-                x = max_coord_val - x
-            x2 = h + (y-k)
-            y2 = k - (x-h)
-            # if rotated properly
-            if x2 == 47 and y2 == 30:
+        for rotations in range(4):
+            one = transform_coords(one_x, one_y, h, k, max_coord_val, flip, rotations)
+            two = transform_coords(two_x, two_y, h, k, max_coord_val, flip, rotations)
+            three = transform_coords(three_x, three_y, h, k, max_coord_val, flip, rotations)
+
+            disp = check_orientation(one, two, three)
+            if disp:
                 a = light_coords['2026'][0][0]
                 b = light_coords['2026'][0][1]
-                a2 = h + (b-k)
-                b2 = k - (a-h)
-                print(str(a2) + "," + str(b2))
+                answer = transform_coords(a, b, h, k, max_coord_val, flip, rotations)
+                print(str(answer[0] + disp[0]) + "," + str(answer[1] + disp[1]))
                 return
-            # rotate it again
-            else:
-                x = x2
-                y = y2
+
     print('ERRORR ROROROR EREROER')
+
+# Apply the same flip and rotations to a pair of grid coordinates.
+def transform_coords(x, y, h, k, max_coord_val, flip, rotations):
+    x = int(x)
+    y = int(y)
+
+    if flip:
+        x = max_coord_val - x
+
+    for _ in range(rotations):
+        x, y = h + (y-k), k - (x-h)
+
+    return [x, y]
+
+# Check the relative positions of lights 1, 2, and 3.
+def check_orientation(one_coords, two_coords, three_coords):
+    one_two_disp = [one_coords[0] - two_coords[0], one_coords[1] - two_coords[1]]
+    one_three_disp = [one_coords[0] - three_coords[0], one_coords[1] - three_coords[1]]
+    three_two_disp = [three_coords[0] - two_coords[0], three_coords[1] - two_coords[1]]
+
+    real1 = [47,30]
+    real2 = [29,59]
+    real3 = [56,35]
+
+    real12 = [real1[0] - real2[0], real1[1] - real2[1]]
+    real13 = [real1[0] - real3[0], real1[1] - real3[1]]
+    real32 = [real3[0] - real2[0], real3[1] - real2[1]]
+
+    if real12 == one_two_disp and real13 == one_three_disp and real32 == three_two_disp:
+        # return the translation needed
+        disp_x = real1[0] - one_coords[0]
+        disp_y = real1[1] - one_coords[1]
+        return [disp_x, disp_y]
+
+    return False
+
 if __name__ == "__main__":
     file_name = sys.argv[1]
     part = int(sys.argv[2])
